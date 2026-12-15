@@ -4,10 +4,13 @@ import { KeyboardInput } from './input/KeyboardInput';
 import { PoseInput } from './input/PoseInput';
 import { SceneManager } from './core/SceneManager';
 import { CandyTrack } from './core/Track';
+import { loadSettings, saveSettings, type PersistedSettings } from './core/Difficulty';
 import { GameEngine } from './core/GameEngine';
 import { PlayerMesh } from './entities/PlayerMesh';
 import { TrackEntityManager } from './entities/TrackEntities';
+import { SoundManager } from './audio/SoundManager';
 import { HudManager } from './ui/HudManager';
+import { SettingsPanel } from './ui/SettingsPanel';
 
 function bootstrap(): void {
   const canvasRoot = document.getElementById('canvas-root');
@@ -16,6 +19,8 @@ function bootstrap(): void {
     throw new Error('Missing #canvas-root or #hud-root in index.html');
   }
 
+  const settings: PersistedSettings = loadSettings();
+  const sound = new SoundManager(settings.muted);
   const sceneManager = new SceneManager(canvasRoot);
 
   // Two independent parallel 3-lane candy tracks
@@ -36,6 +41,9 @@ function bootstrap(): void {
   const keyboardInput = new KeyboardInput(inputManager, window);
   keyboardInput.attach();
   const poseInput = new PoseInput(inputManager, hudRoot);
+  poseInput.tracker.setSensitivity(settings.sensitivity);
+
+  let lastCountdownTick = 0;
 
   const engine = new GameEngine(inputManager, {
     onSpawn: (playerId, desc, playerDistance) => {
@@ -50,15 +58,30 @@ function bootstrap(): void {
       entities1.reset();
       entities2.reset();
     },
+    onCandy: () => sound.playCandy(),
+    onJump: () => sound.playJump(),
+    onDuck: () => sound.playDuck(),
+    onHit: () => sound.playHit(),
     onPlayerFinish: (playerId) => {
       sceneManager.spawnConfetti(playerId === 1 ? -5.5 : 5.5);
+      sound.playVictory();
     },
     onStateChange: (nextState) => {
       if (poseInput.isRunning) {
         poseInput.setCalibrating(nextState === 'CALIBRATING');
       }
+      if (nextState === 'PLAYING') {
+        sound.startBgm();
+      } else {
+        sound.stopBgm();
+      }
     },
   });
+
+  // Restore saved settings
+  engine.setDifficulty(settings.difficulty);
+  engine.setPlayerMode(settings.playerMode);
+  engine.setMaxHearts(settings.maxHearts);
 
   function applyPlayerModeScene(): void {
     const isSolo = engine.getPlayerMode() === 1;
@@ -75,11 +98,13 @@ function bootstrap(): void {
 
   const hud = new HudManager(hudRoot, {
     onStartKeyboard: () => {
+      sound.unlock();
       poseInput.disable();
       applyPlayerModeScene();
       engine.startMatch();
     },
     onStartCamera: async () => {
+      sound.unlock();
       applyPlayerModeScene();
       const res = await poseInput.enable();
       if (!res.ok) {
@@ -87,18 +112,23 @@ function bootstrap(): void {
         return;
       }
       poseInput.setCalibrating(true);
+      lastCountdownTick = 4;
       engine.startCalibrationCountdown(3);
     },
     onStartSimulator: () => {
+      sound.unlock();
       applyPlayerModeScene();
       poseInput.enableSimulator();
       poseInput.setCalibrating(true);
+      lastCountdownTick = 4;
       engine.startCalibrationCountdown(3);
     },
     onReplay: () => {
+      sound.unlock();
       applyPlayerModeScene();
       if (poseInput.isRunning) {
         poseInput.setCalibrating(true);
+        lastCountdownTick = 4;
         engine.startCalibrationCountdown(3);
       } else {
         engine.startMatch();
@@ -106,6 +136,7 @@ function bootstrap(): void {
     },
     onBackToMenu: () => {
       poseInput.disable();
+      sound.stopBgm();
       engine.state = 'MENU';
       entities1.reset();
       entities2.reset();
@@ -115,17 +146,46 @@ function bootstrap(): void {
       hud.render(engine.getSnapshot());
     },
     onSelectDifficulty: (diff) => {
+      settings.difficulty = diff;
+      saveSettings(settings);
       engine.setDifficulty(diff);
       hud.render(engine.getSnapshot());
     },
     onSelectPlayerMode: (mode) => {
+      settings.playerMode = mode;
+      saveSettings(settings);
       engine.setPlayerMode(mode);
       applyPlayerModeScene();
       hud.render(engine.getSnapshot());
     },
     onChangeMaxHearts: (hearts) => {
       engine.setMaxHearts(hearts);
+      settings.maxHearts = engine.getMaxHearts();
+      saveSettings(settings);
       hud.render(engine.getSnapshot());
+    },
+  });
+
+  new SettingsPanel(hudRoot, settings, {
+    onToggleMute: (muted) => {
+      settings.muted = muted;
+      saveSettings(settings);
+      sound.setMuted(muted);
+      if (!muted && engine.state === 'PLAYING') {
+        sound.startBgm();
+      }
+    },
+    onSensitivityChange: (sensitivity) => {
+      settings.sensitivity = sensitivity;
+      saveSettings(settings);
+      poseInput.tracker.setSensitivity(sensitivity);
+    },
+    onRecalibrate: () => {
+      if (!poseInput.isRunning) return;
+      sound.unlock();
+      poseInput.setCalibrating(true);
+      lastCountdownTick = 4;
+      engine.startCalibrationCountdown(3);
     },
   });
 
@@ -147,6 +207,14 @@ function bootstrap(): void {
     poseInput.processVideoFrame(now);
     const snapshot = engine.step(dt);
 
+    if (snapshot.state === 'CALIBRATING') {
+      const sec = Math.max(1, Math.ceil(snapshot.countdownSeconds));
+      if (sec !== lastCountdownTick) {
+        lastCountdownTick = sec;
+        sound.playTick();
+      }
+    }
+
     if (snapshot.state === 'PLAYING') {
       const deltas = engine.getLastScrollDeltas();
       track1.update(deltas.p1);
@@ -154,7 +222,6 @@ function bootstrap(): void {
       entities1.update(engine.p1.distance, dt);
       entities2.update(engine.p2.distance, dt);
     } else if (snapshot.state === 'MENU') {
-      // Gentle idle road showcase behind the Start modal
       track1.update(dt * 4);
       track2.update(dt * 4);
     }

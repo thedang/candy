@@ -506,6 +506,94 @@ body,
   cursor: crosshair;
 }
 
+/* Phase 3: Floating Audio & Living-Room Camera Sensitivity Drawer */
+.floating-tools {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.tool-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.tool-pill {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #1e293b;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  box-shadow: 0 3px 0 #1e293b;
+  cursor: pointer;
+}
+
+.tool-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1e293b;
+}
+
+.tuner-drawer {
+  width: 265px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #1e293b;
+  border-radius: 20px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 0 #1e293b, 0 14px 28px rgba(15, 23, 42, 0.25);
+  color: #1e293b;
+}
+
+.tuner-title {
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.tuner-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.tuner-row span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.tuner-row input[type='range'] {
+  width: 100%;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+
+.tuner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tuner-action-btn {
+  flex: 1;
+  border: 2px solid #1e293b;
+  border-radius: 999px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #ffe047;
+  color: #1e293b;
+  cursor: pointer;
+}
+
 .diff-btn {
   border: 2.5px solid #1e293b;
   border-radius: 999px;
