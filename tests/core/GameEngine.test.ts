@@ -49,4 +49,34 @@ describe('GameEngine 2P lifecycle', () => {
     const snap = engine.step(0.016);
     expect(snap.state).toBe('GAMEOVER');
   });
+
+  it('supports 1-player mode with up to 10 hearts and maps both WASD & Arrow inputs to P1', () => {
+    const bus = new InputManager();
+    const spawnedForP2: number[] = [];
+    const engine = new GameEngine(bus, {
+      onSpawn: (playerId, desc) => {
+        if (playerId === 2) spawnedForP2.push(desc.id);
+      },
+    });
+
+    engine.setPlayerMode(1);
+    engine.setMaxHearts(10);
+    engine.startMatch(55);
+
+    const startSnap = engine.getSnapshot();
+    expect(startSnap.playerMode).toBe(1);
+    expect(startSnap.maxHearts).toBe(10);
+    expect(startSnap.p1.hearts).toBe(10);
+    expect(spawnedForP2).toHaveLength(0);
+
+    // ArrowRight (emitted as playerId 2) also controls P1 in solo mode
+    bus.emit(2, 'MOVE_RIGHT');
+    expect(engine.p1.targetLane).toBe(1);
+
+    // P1 losing all hearts ends solo match immediately as GAMEOVER
+    engine.p1.hearts = 1;
+    engine.p1.invincibleTimer = 0;
+    engine.p1.takeHit();
+    expect(engine.step(0.016).state).toBe('GAMEOVER');
+  });
 });

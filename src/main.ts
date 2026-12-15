@@ -53,14 +53,52 @@ function bootstrap(): void {
     },
   });
 
+  function applyPlayerModeScene(): void {
+    const isSolo = engine.getPlayerMode() === 1;
+    track2.group.visible = !isSolo;
+    mesh2.group.visible = !isSolo;
+    if (isSolo) {
+      entities2.reset();
+      sceneManager.setCameraFocus(-5.5, 5.4);
+    } else {
+      sceneManager.setCameraFocus(0, 9.6);
+    }
+  }
+
   const hud = new HudManager(hudRoot, {
-    onStartKeyboard: () => engine.startMatch(),
-    onReplay: () => engine.startMatch(),
+    onStartKeyboard: () => {
+      applyPlayerModeScene();
+      engine.startMatch();
+    },
+    onReplay: () => {
+      applyPlayerModeScene();
+      engine.startMatch();
+    },
+    onBackToMenu: () => {
+      engine.state = 'MENU';
+      entities1.reset();
+      entities2.reset();
+      engine.p1.reset(engine.getMaxHearts());
+      engine.p2.reset(engine.getMaxHearts());
+      applyPlayerModeScene();
+      hud.render(engine.getSnapshot());
+    },
     onSelectDifficulty: (diff) => {
       engine.setDifficulty(diff);
       hud.render(engine.getSnapshot());
     },
+    onSelectPlayerMode: (mode) => {
+      engine.setPlayerMode(mode);
+      applyPlayerModeScene();
+      hud.render(engine.getSnapshot());
+    },
+    onChangeMaxHearts: (hearts) => {
+      engine.setMaxHearts(hearts);
+      hud.render(engine.getSnapshot());
+    },
   });
+
+  applyPlayerModeScene();
 
   // Initial pose & HUD render on Menu screen
   mesh1.sync(engine.p1, 0);

@@ -1,6 +1,6 @@
-import type { DifficultyConfig, DifficultyId, GameState, PlayerId } from '../types';
+import type { DifficultyConfig, DifficultyId, GameState, PlayerId, PlayerMode } from '../types';
 import { InputManager } from '../input/InputManager';
-import { PLAYER_CONSTANTS, PlayerLogic, type PlayerPosture } from '../entities/PlayerLogic';
+import { clampHearts, PLAYER_CONSTANTS, PlayerLogic, type PlayerPosture } from '../entities/PlayerLogic';
 import { computeEntityAABB, isCollectibleKind, isObstacleKind } from '../entities/TrackEntities';
 import { DIFFICULTY_PRESETS } from './Difficulty';
 import { intersectsAABB } from './Collision';
@@ -30,6 +30,8 @@ export interface HudSnapshot {
   state: GameState;
   levelTitle: string;
   difficulty: DifficultyId;
+  playerMode: PlayerMode;
+  maxHearts: number;
   p1: PlayerHudState;
   p2: PlayerHudState;
   countdownSeconds: number;
@@ -55,6 +57,8 @@ export class GameEngine {
   private readonly hooks: GameHooks;
   private readonly unsubInput: () => void;
   private difficulty: DifficultyConfig = DIFFICULTY_PRESETS.MEDIUM;
+  private playerMode: PlayerMode = 2;
+  private maxHearts: number = PLAYER_CONSTANTS.MAX_HEARTS;
   private currentSpeed = DIFFICULTY_PRESETS.MEDIUM.startSpeed;
   private countdownSeconds = 0;
   private pendingSeed: number | undefined;
@@ -68,13 +72,14 @@ export class GameEngine {
 
     this.unsubInput = inputManager.on((ev) => {
       if (this.state !== 'PLAYING') return;
-      const target = ev.playerId === 1 ? this.p1 : this.p2;
+      const effectivePlayerId: PlayerId = this.playerMode === 1 ? 1 : ev.playerId;
+      const target = effectivePlayerId === 1 ? this.p1 : this.p2;
       const prevPosture = target.posture;
       target.handleAction(ev.action);
       if (ev.action === 'JUMP' && prevPosture !== 'JUMPING' && target.posture === 'JUMPING') {
-        this.hooks.onJump?.(ev.playerId);
+        this.hooks.onJump?.(effectivePlayerId);
       } else if (ev.action === 'DUCK' && target.posture === 'DUCKING') {
-        this.hooks.onDuck?.(ev.playerId);
+        this.hooks.onDuck?.(effectivePlayerId);
       }
     });
   }
@@ -92,6 +97,30 @@ export class GameEngine {
 
   setDifficulty(id: DifficultyId): void {
     this.difficulty = DIFFICULTY_PRESETS[id];
+  }
+
+  setPlayerMode(mode: PlayerMode): void {
+    this.playerMode = mode;
+    if (this.state === 'MENU') {
+      this.p1.reset(this.maxHearts);
+      this.p2.reset(this.maxHearts);
+    }
+  }
+
+  getPlayerMode(): PlayerMode {
+    return this.playerMode;
+  }
+
+  setMaxHearts(hearts: number): void {
+    this.maxHearts = clampHearts(hearts);
+    if (this.state === 'MENU') {
+      this.p1.reset(this.maxHearts);
+      this.p2.reset(this.maxHearts);
+    }
+  }
+
+  getMaxHearts(): number {
+    return this.maxHearts;
   }
 
   getDifficulty(): DifficultyConfig {
@@ -112,18 +141,26 @@ export class GameEngine {
   }
 
   startMatch(seed: number = Math.floor(Math.random() * 1_000_000) + 1): void {
-    this.p1.reset();
-    this.p2.reset();
+    this.p1.reset(this.maxHearts);
+    this.p2.reset(this.maxHearts);
     this.currentSpeed = this.difficulty.startSpeed;
     this.countdownSeconds = 0;
     this.hooks.onResetEntities?.();
     this.sim1 = this.createSim(this.p1, seed);
     this.sim2 = this.createSim(this.p2, seed);
+
+    if (this.playerMode === 1) {
+      this.p2.hearts = 0;
+      this.p2.posture = 'STOPPED';
+    }
+
     this.setState('PLAYING');
 
     // Pre-populate initial waves visible ahead
     this.spawnAhead(this.sim1);
-    this.spawnAhead(this.sim2);
+    if (this.playerMode === 2) {
+      this.spawnAhead(this.sim2);
+    }
   }
 
   private setState(next: GameState): void {
@@ -209,12 +246,14 @@ export class GameEngine {
       );
 
       this.stepSim(this.sim1, dt);
-      this.stepSim(this.sim2, dt);
+      if (this.playerMode === 2) {
+        this.stepSim(this.sim2, dt);
+      }
 
       const p1Done = !this.p1.isActive();
-      const p2Done = !this.p2.isActive();
+      const p2Done = this.playerMode === 1 || !this.p2.isActive();
       if (p1Done && p2Done) {
-        if (this.p1.posture === 'FINISHED' || this.p2.posture === 'FINISHED') {
+        if (this.p1.posture === 'FINISHED' || (this.playerMode === 2 && this.p2.posture === 'FINISHED')) {
           this.setState('VICTORY');
         } else {
           this.setState('GAMEOVER');
@@ -231,6 +270,8 @@ export class GameEngine {
       state: this.state,
       levelTitle: 'MÀN 1 - LÂU ĐÀI KẸO',
       difficulty: this.difficulty.id,
+      playerMode: this.playerMode,
+      maxHearts: this.maxHearts,
       countdownSeconds: this.countdownSeconds,
       p1: {
         hearts: this.p1.hearts,

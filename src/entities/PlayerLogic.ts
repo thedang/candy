@@ -4,7 +4,9 @@ export type PlayerPosture = 'RUNNING' | 'JUMPING' | 'DUCKING' | 'STOPPED' | 'FIN
 
 export const PLAYER_CONSTANTS = {
   LANE_WIDTH: 1.8,
+  MIN_HEARTS: 1,
   MAX_HEARTS: 3,
+  MAX_HEARTS_LIMIT: 10,
   INVINCIBLE_DURATION: 1.5,
   DUCK_DURATION: 0.6,
   JUMP_VELOCITY: 11.5,
@@ -14,6 +16,11 @@ export const PLAYER_CONSTANTS = {
   CANDY_SCORE: 100,
 } as const;
 
+export function clampHearts(value: number): number {
+  const rounded = Math.round(value);
+  return Math.max(PLAYER_CONSTANTS.MIN_HEARTS, Math.min(PLAYER_CONSTANTS.MAX_HEARTS_LIMIT, rounded));
+}
+
 export class PlayerLogic {
   readonly playerId: PlayerId;
   readonly trackCenterX: number;
@@ -22,6 +29,7 @@ export class PlayerLogic {
   currentX: number;
   y = 0;
   velocityY = 0;
+  maxHearts: number = PLAYER_CONSTANTS.MAX_HEARTS;
   hearts: number = PLAYER_CONSTANTS.MAX_HEARTS;
   score = 0;
   distance = 0;
@@ -36,12 +44,13 @@ export class PlayerLogic {
     this.currentX = trackCenterX;
   }
 
-  reset(): void {
+  reset(maxHearts: number = this.maxHearts): void {
     this.targetLane = 0;
     this.currentX = this.trackCenterX;
     this.y = 0;
     this.velocityY = 0;
-    this.hearts = PLAYER_CONSTANTS.MAX_HEARTS;
+    this.maxHearts = clampHearts(maxHearts);
+    this.hearts = this.maxHearts;
     this.score = 0;
     this.distance = 0;
     this.invincibleTimer = 0;

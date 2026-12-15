@@ -19,10 +19,10 @@ export const HORIZON_HILLS: readonly HillSpec[] = [
   { x: 31, z: -56, sx: 16, sy: 7.2, sz: 20 },
 ];
 
-export function computeCameraFov(aspect: number): number {
+export function computeCameraFov(aspect: number, requiredHalfWidth: number = REQUIRED_HALF_WIDTH): number {
   const safeAspect = Math.max(0.6, aspect);
   const distToPlayerPlane = Math.hypot(CAM_Y - 1.2, CAM_Z);
-  const halfHorizRad = Math.atan(REQUIRED_HALF_WIDTH / distToPlayerPlane);
+  const halfHorizRad = Math.atan(requiredHalfWidth / distToPlayerPlane);
   const halfVertRad = Math.atan(Math.tan(halfHorizRad) / safeAspect);
   const verticalFovDeg = THREE.MathUtils.radToDeg(halfVertRad * 2) + 8;
   return THREE.MathUtils.clamp(verticalFovDeg, 50, 80);
@@ -49,6 +49,8 @@ export class SceneManager {
     (color) => new THREE.MeshBasicMaterial({ color }),
   );
   private readonly onResizeBound: () => void;
+  private cameraCenterX = 0;
+  private requiredHalfWidth = REQUIRED_HALF_WIDTH;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -132,12 +134,20 @@ export class SceneManager {
     }
   }
 
+  setCameraFocus(centerX: number, requiredHalfWidth: number = REQUIRED_HALF_WIDTH): void {
+    this.cameraCenterX = centerX;
+    this.requiredHalfWidth = requiredHalfWidth;
+    this.camera.position.set(this.cameraCenterX, CAM_Y, CAM_Z);
+    this.camera.lookAt(this.cameraCenterX, 1.2, -10);
+    this.handleResize();
+  }
+
   private handleResize(): void {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
     const aspect = width / Math.max(1, height);
     this.camera.aspect = aspect;
-    this.camera.fov = computeCameraFov(aspect);
+    this.camera.fov = computeCameraFov(aspect, this.requiredHalfWidth);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
   }

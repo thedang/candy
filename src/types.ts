@@ -1,4 +1,5 @@
 export type PlayerId = 1 | 2;
+export type PlayerMode = 1 | 2;
 export type LaneIndex = -1 | 0 | 1;
 
 export type InputAction =

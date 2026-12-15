@@ -59,4 +59,19 @@ describe('PlayerLogic', () => {
     expect(p.posture).toBe('STOPPED');
     expect(p.isActive()).toBe(false);
   });
+
+  it('supports configurable maxHearts clamped between 1 and 10', () => {
+    const p = new PlayerLogic(1, -5.5);
+    p.reset(10);
+    expect(p.hearts).toBe(10);
+    expect(p.maxHearts).toBe(10);
+
+    p.reset(99);
+    expect(p.hearts).toBe(10);
+    expect(p.maxHearts).toBe(10);
+
+    p.reset(0);
+    expect(p.hearts).toBe(1);
+    expect(p.maxHearts).toBe(1);
+  });
 });
