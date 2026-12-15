@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import { InputManager } from './input/InputManager';
 import { KeyboardInput } from './input/KeyboardInput';
+import { PoseInput } from './input/PoseInput';
 import { SceneManager } from './core/SceneManager';
 import { CandyTrack } from './core/Track';
 import { GameEngine } from './core/GameEngine';
@@ -34,6 +35,7 @@ function bootstrap(): void {
   const inputManager = new InputManager();
   const keyboardInput = new KeyboardInput(inputManager, window);
   keyboardInput.attach();
+  const poseInput = new PoseInput(inputManager, hudRoot);
 
   const engine = new GameEngine(inputManager, {
     onSpawn: (playerId, desc, playerDistance) => {
@@ -51,10 +53,16 @@ function bootstrap(): void {
     onPlayerFinish: (playerId) => {
       sceneManager.spawnConfetti(playerId === 1 ? -5.5 : 5.5);
     },
+    onStateChange: (nextState) => {
+      if (poseInput.isRunning) {
+        poseInput.setCalibrating(nextState === 'CALIBRATING');
+      }
+    },
   });
 
   function applyPlayerModeScene(): void {
     const isSolo = engine.getPlayerMode() === 1;
+    poseInput.tracker.setPlayerMode(engine.getPlayerMode());
     track2.group.visible = !isSolo;
     mesh2.group.visible = !isSolo;
     if (isSolo) {
@@ -67,14 +75,37 @@ function bootstrap(): void {
 
   const hud = new HudManager(hudRoot, {
     onStartKeyboard: () => {
+      poseInput.disable();
       applyPlayerModeScene();
       engine.startMatch();
+    },
+    onStartCamera: async () => {
+      applyPlayerModeScene();
+      const res = await poseInput.enable();
+      if (!res.ok) {
+        hud.setCameraError(res.error ?? 'Không mở được Camera.');
+        return;
+      }
+      poseInput.setCalibrating(true);
+      engine.startCalibrationCountdown(3);
+    },
+    onStartSimulator: () => {
+      applyPlayerModeScene();
+      poseInput.enableSimulator();
+      poseInput.setCalibrating(true);
+      engine.startCalibrationCountdown(3);
     },
     onReplay: () => {
       applyPlayerModeScene();
-      engine.startMatch();
+      if (poseInput.isRunning) {
+        poseInput.setCalibrating(true);
+        engine.startCalibrationCountdown(3);
+      } else {
+        engine.startMatch();
+      }
     },
     onBackToMenu: () => {
+      poseInput.disable();
       engine.state = 'MENU';
       entities1.reset();
       entities2.reset();
@@ -113,6 +144,7 @@ function bootstrap(): void {
     lastTime = now;
     elapsed += dt;
 
+    poseInput.processVideoFrame(now);
     const snapshot = engine.step(dt);
 
     if (snapshot.state === 'PLAYING') {

@@ -4,6 +4,8 @@ import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS } from '../core/Difficulty';
 
 export interface HudCallbacks {
   onStartKeyboard: () => void;
+  onStartCamera: () => void;
+  onStartSimulator: () => void;
   onReplay: () => void;
   onBackToMenu: () => void;
   onSelectDifficulty: (id: DifficultyId) => void;
@@ -37,6 +39,9 @@ export class HudManager {
 
   private readonly startModal: HTMLElement;
   private readonly keyGuideGridEl: HTMLElement;
+  private readonly cameraErrorEl: HTMLElement;
+  private readonly calibrationOverlayEl: HTMLElement;
+  private readonly calibrationNumberEl: HTMLElement;
   private readonly endModal: HTMLElement;
   private readonly endTitleEl: HTMLElement;
   private readonly endSubtitleEl: HTMLElement;
@@ -132,7 +137,21 @@ export class HudManager {
 
           <div class="key-guide-grid" data-key-guide-grid></div>
 
-          <button type="button" class="primary-btn" data-start-btn>Chơi Ngay!</button>
+          <div class="start-actions">
+            <button type="button" class="primary-btn" data-start-btn>⌨️ Chơi Bàn Phím</button>
+            <button type="button" class="camera-btn" data-camera-btn>📷 Chơi Camera</button>
+          </div>
+          <div>
+            <button type="button" class="sim-btn" data-sim-btn>🧪 Test Giả Lập Camera (Không cần Webcam)</button>
+          </div>
+          <div class="camera-error hidden" data-camera-error></div>
+        </div>
+      </div>
+
+      <div class="calibration-overlay hidden" data-calibration-overlay>
+        <div class="calibration-card">
+          <div class="calibration-label">🧍 Đứng thẳng vào khung Camera để căn chỉnh nhé!</div>
+          <div class="calibration-number" data-calibration-number>3</div>
         </div>
       </div>
 
@@ -179,6 +198,9 @@ export class HudManager {
 
     this.startModal = root.querySelector('[data-start-modal]')!;
     this.keyGuideGridEl = root.querySelector('[data-key-guide-grid]')!;
+    this.cameraErrorEl = root.querySelector('[data-camera-error]')!;
+    this.calibrationOverlayEl = root.querySelector('[data-calibration-overlay]')!;
+    this.calibrationNumberEl = root.querySelector('[data-calibration-number]')!;
     this.endModal = root.querySelector('[data-end-modal]')!;
     this.endTitleEl = root.querySelector('[data-end-title]')!;
     this.endSubtitleEl = root.querySelector('[data-end-subtitle]')!;
@@ -193,7 +215,16 @@ export class HudManager {
     this.heartsValueEl = root.querySelector('[data-hearts-value]')!;
 
     root.querySelector('[data-start-btn]')!.addEventListener('click', () => {
+      this.setCameraError(null);
       callbacks.onStartKeyboard();
+    });
+    root.querySelector('[data-camera-btn]')!.addEventListener('click', () => {
+      this.setCameraError(null);
+      callbacks.onStartCamera();
+    });
+    root.querySelector('[data-sim-btn]')!.addEventListener('click', () => {
+      this.setCameraError(null);
+      callbacks.onStartSimulator();
     });
     root.querySelector('[data-replay-btn]')!.addEventListener('click', () => {
       callbacks.onReplay();
@@ -225,6 +256,16 @@ export class HudManager {
     root.querySelector('[data-hearts-inc]')!.addEventListener('click', () => {
       callbacks.onChangeMaxHearts(Number(this.heartsRangeEl.value) + 1);
     });
+  }
+
+  setCameraError(message: string | null): void {
+    if (!message) {
+      this.cameraErrorEl.textContent = '';
+      this.cameraErrorEl.classList.add('hidden');
+      return;
+    }
+    this.cameraErrorEl.textContent = message;
+    this.cameraErrorEl.classList.remove('hidden');
   }
 
   private renderPlayer(
@@ -315,6 +356,10 @@ export class HudManager {
     }
 
     this.startModal.classList.toggle('hidden', snapshot.state !== 'MENU');
+    this.calibrationOverlayEl.classList.toggle('hidden', snapshot.state !== 'CALIBRATING');
+    if (snapshot.state === 'CALIBRATING') {
+      this.calibrationNumberEl.textContent = String(Math.max(1, Math.ceil(snapshot.countdownSeconds)));
+    }
     const isEnded = snapshot.state === 'VICTORY' || snapshot.state === 'GAMEOVER';
     this.endModal.classList.toggle('hidden', !isEnded);
 

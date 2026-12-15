@@ -394,6 +394,118 @@ body,
   box-shadow: 0 2px 0 #1e293b;
 }
 
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.camera-btn {
+  border: 3.5px solid #1e293b;
+  border-radius: 999px;
+  padding: 13px 22px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  box-shadow: 0 6px 0 #1e293b;
+  cursor: pointer;
+}
+
+.camera-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #1e293b;
+}
+
+.sim-btn {
+  margin-top: 10px;
+  border: 2.5px solid #1e293b;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #4338ca;
+  background: #eef2ff;
+  cursor: pointer;
+}
+
+.camera-error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid #f43f5e;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Calibration 3-2-1 Overlay */
+.calibration-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+  z-index: 15;
+}
+
+.calibration-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 4px solid #1e293b;
+  border-radius: 28px;
+  padding: 20px 34px;
+  text-align: center;
+  box-shadow: 0 8px 0 #1e293b;
+}
+
+.calibration-label {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.calibration-number {
+  font-size: 64px;
+  font-weight: 900;
+  color: #ec4899;
+  line-height: 1.05;
+}
+
+/* Bottom-right Webcam / Skeleton PiP (matching reference layout) */
+.pose-pip-wrap {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 268px;
+  border: 3.5px solid #1e293b;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: 0 6px 0 #1e293b, 0 12px 24px rgba(15, 23, 42, 0.3);
+  pointer-events: auto;
+  z-index: 12;
+}
+
+.pose-pip-badge {
+  background: #1e293b;
+  color: #ffe047;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 8px;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+
+.pose-pip-canvas {
+  display: block;
+  width: 260px;
+  height: 195px;
+  cursor: crosshair;
+}
+
 .diff-btn {
   border: 2.5px solid #1e293b;
   border-radius: 999px;
