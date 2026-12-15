@@ -57,7 +57,7 @@ export class SceneManager {
 
     // Soft pastel lavender-blue sky & distance fog matching candy theme
     this.scene.background = new THREE.Color(0xc9e8ff);
-    this.scene.fog = new THREE.Fog(0xdcc2f5, 42, 108);
+    this.scene.fog = new THREE.Fog(0xdcc2f5, 55, 130);
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;

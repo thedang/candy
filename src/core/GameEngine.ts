@@ -46,7 +46,7 @@ interface TrackSimState {
   notifiedFinish: boolean;
 }
 
-const SPAWN_LOOKAHEAD = 85;
+const SPAWN_LOOKAHEAD = 105;
 const DESPAWN_BEHIND = 12;
 
 export class GameEngine {
@@ -268,7 +268,7 @@ export class GameEngine {
     const len = this.difficulty.levelLength;
     return {
       state: this.state,
-      levelTitle: 'MÀN 1 - LÂU ĐÀI KẸO',
+      levelTitle: this.difficulty.levelTitle,
       difficulty: this.difficulty.id,
       playerMode: this.playerMode,
       maxHearts: this.maxHearts,

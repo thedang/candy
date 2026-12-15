@@ -79,4 +79,24 @@ describe('GameEngine 2P lifecycle', () => {
     engine.p1.takeHit();
     expect(engine.step(0.016).state).toBe('GAMEOVER');
   });
+
+  it('provides 6 ascending speed tiers including 3 high-speed levels (TURBO, ROCKET, LIGHTSPEED)', () => {
+    const bus = new InputManager();
+    const engine = new GameEngine(bus);
+    const orderedIds = ['SLOW', 'MEDIUM', 'FAST', 'TURBO', 'ROCKET', 'LIGHTSPEED'] as const;
+
+    let prevStart = 0;
+    let prevMax = 0;
+    for (const id of orderedIds) {
+      engine.setDifficulty(id);
+      const cfg = engine.getDifficulty();
+      expect(cfg.startSpeed).toBeGreaterThan(prevStart);
+      expect(cfg.maxSpeed).toBeGreaterThan(prevMax);
+      prevStart = cfg.startSpeed;
+      prevMax = cfg.maxSpeed;
+    }
+
+    expect(prevStart).toBeGreaterThanOrEqual(35);
+    expect(engine.getSnapshot().levelTitle).toContain('MÀN 6');
+  });
 });

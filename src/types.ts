@@ -18,11 +18,12 @@ export interface InputEvent {
 
 export type GameState = 'MENU' | 'CALIBRATING' | 'PLAYING' | 'VICTORY' | 'GAMEOVER';
 
-export type DifficultyId = 'SLOW' | 'MEDIUM' | 'FAST';
+export type DifficultyId = 'SLOW' | 'MEDIUM' | 'FAST' | 'TURBO' | 'ROCKET' | 'LIGHTSPEED';
 
 export interface DifficultyConfig {
   id: DifficultyId;
   label: string;
+  levelTitle: string;
   startSpeed: number;
   maxSpeed: number;
   acceleration: number;

@@ -1,6 +1,6 @@
 import type { DifficultyId, PlayerMode } from '../types';
 import type { HudSnapshot, PlayerHudState } from '../core/GameEngine';
-import { DIFFICULTY_PRESETS } from '../core/Difficulty';
+import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS } from '../core/Difficulty';
 
 export interface HudCallbacks {
   onStartKeyboard: () => void;
@@ -119,9 +119,9 @@ export class HudManager {
           </div>
 
           <div class="setting-block">
-            <div class="setting-label">Tốc độ</div>
+            <div class="setting-label">Chọn Màn & Tốc độ</div>
             <div class="difficulty-row" data-diff-row>
-              ${(['SLOW', 'MEDIUM', 'FAST'] as const)
+              ${DIFFICULTY_ORDER
                 .map(
                   (id) =>
                     `<button type="button" class="diff-btn${id === 'MEDIUM' ? ' active' : ''}" data-diff="${id}">${DIFFICULTY_PRESETS[id].label}</button>`,
