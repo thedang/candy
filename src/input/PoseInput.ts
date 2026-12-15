@@ -62,9 +62,10 @@ function buildSyntheticPose(mirroredCenterX: number, shoulderY: number, hipY: nu
 
 async function createDefaultMediaPipeDetector(): Promise<PoseDetectorLike> {
   const vision = await import('@mediapipe/tasks-vision');
+  const baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   let fileset;
   try {
-    fileset = await vision.FilesetResolver.forVisionTasks('/mediapipe/wasm');
+    fileset = await vision.FilesetResolver.forVisionTasks(`${baseUrl}mediapipe/wasm`);
   } catch {
     fileset = await vision.FilesetResolver.forVisionTasks(
       'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm',
