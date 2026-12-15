@@ -1,0 +1,225 @@
+import type { DifficultyId } from '../types';
+import type { HudSnapshot, PlayerHudState } from '../core/GameEngine';
+import { DIFFICULTY_PRESETS } from '../core/Difficulty';
+
+export interface HudCallbacks {
+  onStartKeyboard: () => void;
+  onReplay: () => void;
+  onSelectDifficulty: (id: DifficultyId) => void;
+}
+
+function renderHearts(hearts: number): string {
+  let out = '';
+  for (let i = 0; i < 3; i++) {
+    out += i < hearts ? '<span>❤️</span>' : '<span class="heart-lost">❤️</span>';
+  }
+  return out;
+}
+
+export class HudManager {
+  private readonly p1Card: HTMLElement;
+  private readonly p1HeartsEl: HTMLElement;
+  private readonly p1ScoreEl: HTMLElement;
+
+  private readonly p2Card: HTMLElement;
+  private readonly p2HeartsEl: HTMLElement;
+  private readonly p2ScoreEl: HTMLElement;
+
+  private readonly levelTitleEl: HTMLElement;
+  private readonly progressFillEl: HTMLElement;
+  private readonly markerP1El: HTMLElement;
+  private readonly markerP2El: HTMLElement;
+  private readonly totalScoreEl: HTMLElement;
+
+  private readonly startModal: HTMLElement;
+  private readonly endModal: HTMLElement;
+  private readonly endTitleEl: HTMLElement;
+  private readonly endSubtitleEl: HTMLElement;
+  private readonly endP1ScoreEl: HTMLElement;
+  private readonly endP1StatusEl: HTMLElement;
+  private readonly endP2ScoreEl: HTMLElement;
+  private readonly endP2StatusEl: HTMLElement;
+  private readonly diffButtons: HTMLButtonElement[] = [];
+
+  constructor(root: HTMLElement, callbacks: HudCallbacks) {
+    root.innerHTML = `
+      <div class="hud-top">
+        <div class="hud-card player-card" data-p1-card>
+          <div class="player-avatar avatar-p1">🍓</div>
+          <div class="player-meta">
+            <div class="player-name">BÉ 1</div>
+            <div class="player-hearts" data-p1-hearts></div>
+            <div class="player-score" data-p1-score>🍬 0 • 0 điểm</div>
+          </div>
+        </div>
+
+        <div class="hud-card center-card">
+          <div class="level-title" data-level-title>MÀN 1 - LÂU ĐÀI KẸO</div>
+          <div class="progress-track">
+            <div class="progress-fill" data-progress-fill style="width: 0%"></div>
+            <div class="progress-marker marker-p1" data-marker-p1 style="left: 0%">1</div>
+            <div class="progress-marker marker-p2" data-marker-p2 style="left: 0%">2</div>
+          </div>
+          <div class="total-score" data-total-score>0 điểm</div>
+        </div>
+
+        <div class="hud-card player-card" data-p2-card>
+          <div class="player-avatar avatar-p2">🧁</div>
+          <div class="player-meta">
+            <div class="player-name">BÉ 2</div>
+            <div class="player-hearts" data-p2-hearts></div>
+            <div class="player-score" data-p2-score>🍬 0 • 0 điểm</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="controls-pill">
+          <span><strong class="tag-p1">BÉ 1:</strong> A / D Né làn • W Nhảy • S Cúi</span>
+          <span><strong class="tag-p2">BÉ 2:</strong> ← / → Né làn • ↑ Nhảy • ↓ Cúi</span>
+        </div>
+      </div>
+
+      <div class="modal-backdrop" data-start-modal>
+        <div class="modal-card">
+          <div class="modal-badge">🍭 PHASE 1 — CHƠI 2 NGƯỜI</div>
+          <h1 class="modal-title">CANDY RUN 2P</h1>
+          <p class="modal-subtitle">Cùng nhau vượt chướng ngại vật về đích Lâu Đài Kẹo nhé!</p>
+
+          <div class="key-guide-grid">
+            <div class="key-guide-box">
+              <div class="tag-p1">🍓 BÉ 1 (Đường Trái)</div>
+              <div>A / D: Trái / Phải</div>
+              <div>W: Nhảy • S: Cúi</div>
+            </div>
+            <div class="key-guide-box">
+              <div class="tag-p2">🧁 BÉ 2 (Đường Phải)</div>
+              <div>← / →: Trái / Phải</div>
+              <div>↑: Nhảy • ↓: Cúi</div>
+            </div>
+          </div>
+
+          <div class="difficulty-row" data-diff-row>
+            ${(['SLOW', 'MEDIUM', 'FAST'] as const)
+              .map(
+                (id) =>
+                  `<button type="button" class="diff-btn${id === 'MEDIUM' ? ' active' : ''}" data-diff="${id}">${DIFFICULTY_PRESETS[id].label}</button>`,
+              )
+              .join('')}
+          </div>
+
+          <button type="button" class="primary-btn" data-start-btn>Chơi Ngay!</button>
+        </div>
+      </div>
+
+      <div class="modal-backdrop hidden" data-end-modal>
+        <div class="modal-card">
+          <div class="modal-badge">🏰 TỔNG KẾT MÀN 1</div>
+          <h2 class="modal-title" data-end-title>HOÀN THÀNH!</h2>
+          <p class="modal-subtitle" data-end-subtitle></p>
+
+          <div class="summary-scores">
+            <div class="summary-box">
+              <div class="tag-p1">🍓 BÉ 1</div>
+              <div class="big-score" data-end-p1-score>0</div>
+              <div class="status-tag" data-end-p1-status></div>
+            </div>
+            <div class="summary-box">
+              <div class="tag-p2">🧁 BÉ 2</div>
+              <div class="big-score" data-end-p2-score>0</div>
+              <div class="status-tag" data-end-p2-status></div>
+            </div>
+          </div>
+
+          <button type="button" class="primary-btn" data-replay-btn>Chơi lại</button>
+        </div>
+      </div>
+    `;
+
+    this.p1Card = root.querySelector('[data-p1-card]')!;
+    this.p1HeartsEl = root.querySelector('[data-p1-hearts]')!;
+    this.p1ScoreEl = root.querySelector('[data-p1-score]')!;
+    this.p2Card = root.querySelector('[data-p2-card]')!;
+    this.p2HeartsEl = root.querySelector('[data-p2-hearts]')!;
+    this.p2ScoreEl = root.querySelector('[data-p2-score]')!;
+
+    this.levelTitleEl = root.querySelector('[data-level-title]')!;
+    this.progressFillEl = root.querySelector('[data-progress-fill]')!;
+    this.markerP1El = root.querySelector('[data-marker-p1]')!;
+    this.markerP2El = root.querySelector('[data-marker-p2]')!;
+    this.totalScoreEl = root.querySelector('[data-total-score]')!;
+
+    this.startModal = root.querySelector('[data-start-modal]')!;
+    this.endModal = root.querySelector('[data-end-modal]')!;
+    this.endTitleEl = root.querySelector('[data-end-title]')!;
+    this.endSubtitleEl = root.querySelector('[data-end-subtitle]')!;
+    this.endP1ScoreEl = root.querySelector('[data-end-p1-score]')!;
+    this.endP1StatusEl = root.querySelector('[data-end-p1-status]')!;
+    this.endP2ScoreEl = root.querySelector('[data-end-p2-score]')!;
+    this.endP2StatusEl = root.querySelector('[data-end-p2-status]')!;
+
+    root.querySelector('[data-start-btn]')!.addEventListener('click', () => {
+      callbacks.onStartKeyboard();
+    });
+    root.querySelector('[data-replay-btn]')!.addEventListener('click', () => {
+      callbacks.onReplay();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((btn) => {
+      this.diffButtons.push(btn);
+      btn.addEventListener('click', () => {
+        const diff = btn.dataset.diff as DifficultyId;
+        callbacks.onSelectDifficulty(diff);
+      });
+    });
+  }
+
+  private renderPlayer(card: HTMLElement, heartsEl: HTMLElement, scoreEl: HTMLElement, data: PlayerHudState): void {
+    heartsEl.innerHTML = renderHearts(data.hearts);
+    scoreEl.textContent = `🍬 ${data.candies} • ${data.score} điểm`;
+    card.classList.toggle('is-stopped', data.posture === 'STOPPED');
+  }
+
+  render(snapshot: HudSnapshot): void {
+    this.renderPlayer(this.p1Card, this.p1HeartsEl, this.p1ScoreEl, snapshot.p1);
+    this.renderPlayer(this.p2Card, this.p2HeartsEl, this.p2ScoreEl, snapshot.p2);
+
+    this.levelTitleEl.textContent = snapshot.levelTitle;
+    const p1Pct = Math.round(snapshot.p1.progress * 100);
+    const p2Pct = Math.round(snapshot.p2.progress * 100);
+    const leadPct = Math.max(p1Pct, p2Pct);
+    this.progressFillEl.style.width = `${leadPct}%`;
+    this.markerP1El.style.left = `${p1Pct}%`;
+    this.markerP2El.style.left = `${p2Pct}%`;
+    this.totalScoreEl.textContent = `${snapshot.p1.score + snapshot.p2.score} điểm`;
+
+    for (const btn of this.diffButtons) {
+      btn.classList.toggle('active', btn.dataset.diff === snapshot.difficulty);
+    }
+
+    this.startModal.classList.toggle('hidden', snapshot.state !== 'MENU');
+    const isEnded = snapshot.state === 'VICTORY' || snapshot.state === 'GAMEOVER';
+    this.endModal.classList.toggle('hidden', !isEnded);
+
+    if (isEnded) {
+      if (snapshot.state === 'VICTORY') {
+        this.endTitleEl.textContent = '🎉 ĐẾN LÂU ĐÀI KẸO RỒI!';
+        this.endSubtitleEl.textContent =
+          snapshot.p1.score > snapshot.p2.score
+            ? 'Bé 1 giành điểm cao hơn — Cả hai bé giỏi quá!'
+            : snapshot.p2.score > snapshot.p1.score
+              ? 'Bé 2 giành điểm cao hơn — Cả hai bé giỏi quá!'
+              : 'Hai bé hòa điểm siêu đỉnh!';
+      } else {
+        this.endTitleEl.textContent = '🍬 CỐ LÊN NHÉ HAI BÉ!';
+        this.endSubtitleEl.textContent = 'Cả hai bé đều hết tim rồi — Bấm Chơi lại để chinh phục Lâu Đài Kẹo!';
+      }
+      this.endP1ScoreEl.textContent = `${snapshot.p1.score} điểm`;
+      this.endP1StatusEl.textContent =
+        snapshot.p1.posture === 'FINISHED' ? '🏆 Đã về đích' : '💫 Hết tim';
+      this.endP2ScoreEl.textContent = `${snapshot.p2.score} điểm`;
+      this.endP2StatusEl.textContent =
+        snapshot.p2.posture === 'FINISHED' ? '🏆 Đã về đích' : '💫 Hết tim';
+    }
+  }
+}

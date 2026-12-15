@@ -256,12 +256,12 @@ function buildMeshForKind(kind: SpawnItemKind): THREE.Object3D {
 }
 
 export class TrackEntityManager {
-  private readonly parentGroup: THREE.Group;
+  private readonly parentGroup: THREE.Object3D;
   private readonly trackCenterX: number;
   private readonly activeEntities = new Map<number, ActiveTrackEntity>();
   private readonly pool = new Map<SpawnItemKind, THREE.Object3D[]>();
 
-  constructor(parentGroup: THREE.Group, trackCenterX: number) {
+  constructor(parentGroup: THREE.Object3D, trackCenterX: number) {
     this.parentGroup = parentGroup;
     this.trackCenterX = trackCenterX;
   }
