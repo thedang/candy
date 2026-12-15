@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .superpowers/
+public/mediapipe/wasm/
 public/mediapipe/*.wasm
 public/mediapipe/*.task
 .DS_Store
