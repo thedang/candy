@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CandyTrack, wrapSceneryZ } from '../../src/core/Track';
-import { computeCameraFov } from '../../src/core/SceneManager';
+import { computeCameraFov, HORIZON_HILLS } from '../../src/core/SceneManager';
 
 describe('CandyTrack & Camera Framing', () => {
   it('wraps scrolling scenery Z seamlessly within [minZ, maxZ)', () => {
@@ -26,5 +26,12 @@ describe('CandyTrack & Camera Framing', () => {
     expect(narrowFov).toBeGreaterThan(wideFov);
     expect(wideFov).toBeGreaterThanOrEqual(50);
     expect(narrowFov).toBeLessThanOrEqual(80);
+  });
+
+  it('keeps all horizon hills completely outside outer tracks and side trees (|x| - sx >= 13)', () => {
+    expect(HORIZON_HILLS.length).toBeGreaterThan(0);
+    for (const hill of HORIZON_HILLS) {
+      expect(Math.abs(hill.x) - hill.sx).toBeGreaterThanOrEqual(13);
+    }
   });
 });

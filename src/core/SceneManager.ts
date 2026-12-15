@@ -4,6 +4,21 @@ const CAM_Y = 8.8;
 const CAM_Z = 12.5;
 const REQUIRED_HALF_WIDTH = 9.6;
 
+export interface HillSpec {
+  x: number;
+  z: number;
+  sx: number;
+  sy: number;
+  sz: number;
+}
+
+export const HORIZON_HILLS: readonly HillSpec[] = [
+  { x: -26, z: -28, sx: 12, sy: 5.5, sz: 16 },
+  { x: -30, z: -58, sx: 15, sy: 7.0, sz: 18 },
+  { x: 26, z: -26, sx: 12.5, sy: 5.2, sz: 16 },
+  { x: 31, z: -56, sx: 16, sy: 7.2, sz: 20 },
+];
+
 export function computeCameraFov(aspect: number): number {
   const safeAspect = Math.max(0.6, aspect);
   const distToPlayerPlane = Math.hypot(CAM_Y - 1.2, CAM_Z);
@@ -29,6 +44,10 @@ export class SceneManager {
   private readonly container: HTMLElement;
   private readonly clouds: THREE.Group[] = [];
   private readonly confetti: ConfettiParticle[] = [];
+  private readonly confettiGeo = new THREE.BoxGeometry(0.18, 0.18, 0.05);
+  private readonly confettiMaterials = [0xff5fa2, 0xffe047, 0x56d8ff, 0x7bf1a8, 0xc77dff].map(
+    (color) => new THREE.MeshBasicMaterial({ color }),
+  );
   private readonly onResizeBound: () => void;
 
   constructor(container: HTMLElement) {
@@ -78,18 +97,12 @@ export class SceneManager {
     ground.position.set(0, -0.05, -40);
     this.scene.add(ground);
 
-    // Rolling turquoise/mint candy hills on left and right horizon (like reference screenshot)
+    // Rolling turquoise/mint candy hills placed safely outside outer lanes & trees (|x| - sx >= 13)
     const hillMat = new THREE.MeshStandardMaterial({ color: 0x52d6ba, roughness: 0.7 });
-    const hillSpecs: Array<[number, number, number, number, number]> = [
-      [-19, -28, 12, 5.5, 16],
-      [-23, -58, 15, 7.0, 18],
-      [19, -26, 13, 5.2, 16],
-      [24, -56, 16, 7.2, 20],
-    ];
-    for (const [x, z, sx, sy, sz] of hillSpecs) {
+    for (const hillSpec of HORIZON_HILLS) {
       const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
-      hill.position.set(x, -0.1, z);
-      hill.scale.set(sx, sy, sz);
+      hill.position.set(hillSpec.x, -0.1, hillSpec.z);
+      hill.scale.set(hillSpec.sx, hillSpec.sy, hillSpec.sz);
       this.scene.add(hill);
     }
 
@@ -130,11 +143,9 @@ export class SceneManager {
   }
 
   spawnConfetti(worldX: number): void {
-    const colors = [0xff5fa2, 0xffe047, 0x56d8ff, 0x7bf1a8, 0xc77dff];
-    const geo = new THREE.BoxGeometry(0.18, 0.18, 0.05);
     for (let i = 0; i < 28; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
-      const mesh = new THREE.Mesh(geo, mat);
+      const mat = this.confettiMaterials[i % this.confettiMaterials.length];
+      const mesh = new THREE.Mesh(this.confettiGeo, mat);
       mesh.position.set(worldX + (Math.random() - 0.5) * 1.5, 2.0 + Math.random(), (Math.random() - 0.5) * 1.2);
       this.scene.add(mesh);
       this.confetti.push({
@@ -178,6 +189,11 @@ export class SceneManager {
 
   dispose(): void {
     window.removeEventListener('resize', this.onResizeBound);
+    this.confettiGeo.dispose();
+    for (const mat of this.confettiMaterials) {
+      mat.dispose();
+    }
+    this.renderer.domElement.remove();
     this.renderer.dispose();
   }
 }
